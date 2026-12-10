@@ -15,7 +15,7 @@ from pyarea.calibration import (
 )
 from pyarea.directory import DIRECTORY_BYTES, area_directory
 from pyarea.nav import AreaNav
-from pyarea.utils import INT32SIZE
+from pyarea.utils import INT32SIZE, compose_area_name
 
 _, name = os.path.split(__file__)
 logger = logging.getLogger(name)
@@ -654,15 +654,31 @@ class AreaFile(BytesIO):
         block[:, self.line_prefix_len:self.line_prefix_len + self.line_data_len] = pixel_bytes
         return block.tobytes()
 
-    def save(self, to_file_path=None, compress_level=None):
+    def save(self, to_file_path=None, compress_level=None, folder=None, coverage=None):
         """
-        Saves the AreaFile to disk. Optionally supply a string representing the coverage of the AreaFile to be
-        incorporated in the name. Optionally compress to gzip
-        :param folder: str, full path to folder where data will be saved
-        :param coverage: str, the coverage ex SH, NH for goes images
-        :param compress_level: int, if provided  the image will be compressed using gzip and specified compresslevel
+        Saves the AreaFile to disk, with the line prefixes, the comment cards and the byte order of the file.
+
+        Give either the full path of the file or the folder to put it in. In a folder the file is named after the
+        image by ``pyarea.utils.compose_area_name``, ``<sensor>_B<band>_<yyyymmdd><hhmm>[_<coverage>].pyarea``.
+
+        :param to_file_path: str, absolute path of the file to write
+        :param compress_level: int, if provided the image is compressed with gzip at that level and saved with a
+            ``.z`` extension added
+        :param folder: str, absolute path of an existing folder; the name of the file is composed from the image
+        :param coverage: str, with ``folder`` only: the coverage of the image (e.g. SH, NH for GOES images), added
+            at the end of the composed name
         :return: str, the full path of the saved file
         """
+        if (to_file_path is None) == (folder is None):
+            raise ValueError('save needs either to_file_path or folder, and not both')
+        if folder is None:
+            if coverage is not None:
+                raise ValueError('coverage is only used to compose the name of a file in a folder')
+        else:
+            assert os.path.isabs(folder), 'folder arg %s is not an absolute path' % folder
+            if not os.path.isdir(folder):
+                raise NotADirectoryError(folder)
+            to_file_path = os.path.join(folder, compose_area_name(self.directory, coverage))
 
         assert os.path.isabs(to_file_path), 'to_file_path arg %s is not an absolute path' % to_file_path
         try:

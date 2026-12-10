@@ -306,11 +306,12 @@ def caldat(julian):
     return month, day, year
 
 
-def compose_area_name(adir=None,coverage=None, ):
+def compose_area_name(adir, coverage=None):
+    """Name for an AREA file saved from a directory: ``<sensor>_B<band>_<yyyymmdd><hhmm>[_<coverage>].pyarea``.
 
-    band = adir.bands[0]
-    nom_dt = adir.nominal_time
-    date_str = nom_dt.date().strftime('%Y%m%d')
-    time_str = nom_dt.time().strftime('%H%M')
+    The band is the first band of the file; a directory without a band map has no ``_B<band>`` part.
+    """
+    nominal = adir.nominal_time
+    band = '_B%s' % adir.bands[0] if adir.bands else ''
     cov = '_%s' % coverage if coverage else ''
-    return '%s_B%s_%s%s%s.pyarea' % (adir.sensor, band, date_str, time_str, cov)
+    return '%s%s_%s%s.pyarea' % (adir.sensor, band, nominal.strftime('%Y%m%d%H%M'), cov)
