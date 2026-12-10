@@ -265,24 +265,6 @@ class AreaFile(BytesIO):
             return object.__getattribute__(self, name)
 
     @property
-    def istim(self):
-        """
-        Computes an approximation of scan time in miliseconds of a swath if the image was produced by
-        GOES 8-15 instruments
-        :return:
-        """
-        sens = self.areaDirectory.sensor
-        if sens.startswith('GOES'):
-
-            try:
-                instr = sens[-2:]
-                iinstr = int(instr)
-                if iinstr >= 8:
-                    return int(round((self.origNumElements * self.resolution[1]) * 954) / 20834.)
-            except Exception:
-                pass
-
-    @property
     def imgbox(self):
         """
             Property
