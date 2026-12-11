@@ -15,7 +15,7 @@ from pyarea.calibration import (
 )
 from pyarea.directory import DIRECTORY_BYTES, area_directory
 from pyarea.nav import AreaNav
-from pyarea.utils import INT32SIZE, compose_area_name
+from pyarea.utils import INT32SIZE, BCDDateTime, compose_area_name
 
 _, name = os.path.split(__file__)
 logger = logging.getLogger(name)
@@ -69,21 +69,23 @@ def _gvar_line_seconds(prefix, doc_start):
     """Seconds of day of every line of a GVAR imager file, NaN where the time does not decode.
 
     The line documentation starts with a 2 byte stray light status and a 4 byte scan status, then the 8 byte "year,
-    day and time from Block 0": BCD digits ``YYYYDDDHHMMSSmmm``. It is the same for the lines of one swath and moves
-    on from swath to swath, so it is the scan time of the swath. (The 8 bytes at byte 16 of the block header, which
-    the manual calls the time the block was sent from the ground station, differ for every line and trail the scan
-    time by a fraction of a second.)
+    day and time from Block 0": BCD digits ``YYYYDDDHHMMSSmmm`` (``BCDDateTime``). It is the same for the lines of one
+    swath and moves on from swath to swath, so it is the scan time of the swath. (The 8 bytes at byte 16 of the block
+    header, which the manual calls the time the block was sent from the ground station, differ for every line and
+    trail the scan time by a fraction of a second.)
     """
     start = doc_start + _GVAR_TIME_OFFSET
-    raw = prefix[:, start:start + 8].astype(np.int64)
-    high, low = raw >> 4, raw & 15
-    digits = np.stack([high, low], axis=2).reshape(len(prefix), 16)
-    ok = (digits < 10).all(axis=1)
-    digits = np.where(digits < 10, digits, 0)
-    number = lambda a, b: (digits[:, a:b] * 10 ** np.arange(b - a - 1, -1, -1)).sum(axis=1)  # noqa: E731
-    hour, minute, second, ms = number(7, 9), number(9, 11), number(11, 13), number(13, 16)
-    ok &= (hour < 24) & (minute < 60) & (second < 60)
-    return np.where(ok, hour * 3600 + minute * 60 + second + ms / 1000.0, np.nan)
+    stamps, line_stamp = np.unique(np.ascontiguousarray(prefix[:, start:start + 8]), axis=0, return_inverse=True)
+    seconds = np.full(len(stamps), np.nan)
+    for i, stamp in enumerate(stamps):
+        if ((stamp >> 4) > 9).any() or ((stamp & 15) > 9).any():  # not BCD digits
+            continue
+        try:
+            moment = BCDDateTime.from_buffer_copy(stamp.tobytes()).python_value()
+        except ValueError:  # a day or time that does not exist
+            continue
+        seconds[i] = moment.hour * 3600 + moment.minute * 60 + moment.second + moment.microsecond / 1e6
+    return seconds[line_stamp.reshape(-1)]
 
 
 def _seconds_to_datetime(seconds, nominal):
@@ -296,17 +298,6 @@ class AreaFile(BytesIO):
     @property
     def npdtype(self):
         return f'{self.directory.byte_order}{"i" if self.datawidth == 4 else "u"}{self.datawidth}'
-
-
-    @property
-    def file_name(self):
-        """
-            Property
-            returns the file name of the AREA file
-        """
-        if self.source:
-            _, name = os.path.split(self.source)
-            return name
 
 
     @property

@@ -121,10 +121,6 @@ class _DirectoryMixin:
     def __hash__(self):
         return hash(self.words.tobytes())
 
-    @property
-    def buffer(self):
-        return C.string_at(C.byref(self), C.sizeof(self))
-
     def __repr__(self):
         return self.__str__()
 
@@ -270,19 +266,6 @@ class _DirectoryMixin:
         end_elem = self.element_ul + self.elements
         return start_line, end_line, start_elem, end_elem
 
-
-    @property
-    def vis_imgbox(self):
-        """
-            Property
-            Computes are returns the bounding box as a tuple (stline, endline, stelem, endelem)
-        """
-        start_line = self.line_ul
-        end_line = self.line_ul + self.lines*self.line_res
-        start_elem = self.element_ul
-        end_elem = self.element_ul + self.elements*self.element_res
-        return start_line, end_line, start_elem, end_elem
-
     @property
     def sensor_name(self):
         """The full name for the sensor/source number, e.g. ``GOES-3 infrared`` (empty if unknown)."""
@@ -326,19 +309,6 @@ class _DirectoryMixin:
             return self.center_latitude, self.center_longitude
         except Exception:
             return None, None
-
-
-    def get_units(self):
-        unit_options = list()
-        if self.comment_count:
-            for card in self.comment_cards:
-                if 'unit' in card:
-                    n, v = card.split('=', 1)
-                    uname, ucomment = v.strip().split(' "')
-                    unit_options.append(uname)
-
-        if unit_options:
-            return unit_options[self.units]
 
 
 class _AreaDirectoryBE(_DirectoryMixin, C.BigEndianStructure):
