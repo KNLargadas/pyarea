@@ -258,12 +258,14 @@ class _DirectoryMixin:
     def imgbox(self):
         """
             Property
-            Computes are returns the bounding box as a tuple (stline, endline, stelem, endelem)
+            Computes and returns the bounding box of the image, in the full resolution coordinates of the satellite
+            image, as a tuple (stline, endline, stelem, endelem). The lines and elements of a file are
+            ``line_res`` and ``element_res`` apart in that image.
         """
         start_line = self.line_ul
-        end_line = self.line_ul + self.lines
+        end_line = self.line_ul + self.lines * self.line_res
         start_elem = self.element_ul
-        end_elem = self.element_ul + self.elements
+        end_elem = self.element_ul + self.elements * self.element_res
         return start_line, end_line, start_elem, end_elem
 
     @property

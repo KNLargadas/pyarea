@@ -1251,8 +1251,6 @@ class LALONav(AreaNav):
         return self.to_lin_ele(lats, lons)
 
 
-_RDPDG = np.pi / 180.0
-
 _EQUATORIAL_RADIUS_KM = 6378.137
 
 

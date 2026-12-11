@@ -279,12 +279,13 @@ class AreaFile(BytesIO):
     def imgbox(self):
         """
             Property
-            Computes and returns the bounding box as a tuple (stline, endline, stelem, endelem)
+            Computes and returns the bounding box of the image, in the full resolution coordinates of the satellite
+            image, as a tuple (stline, endline, stelem, endelem): the same as ``directory.imgbox``.
         """
         start_line = self.directory.line_ul
-        end_line = start_line + self.lines
+        end_line = start_line + self.lines * self.directory.line_res
         start_elem = self.directory.element_ul
-        end_elem = start_elem + self.elements
+        end_elem = start_elem + self.elements * self.directory.element_res
         return start_line, end_line, start_elem, end_elem
 
     @property
