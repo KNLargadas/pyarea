@@ -17,12 +17,9 @@ def test_chunk_intersection(af=None, points=None, lon0=None, gt=None):
 
     nv = 1e30
     nav = af.navigation
-    top, bottom, left, right = af.areabox
-    yres, xres = af.resolution
-    top*=yres
-    bottom*=yres
-    left*=xres
-    right*=xres
+    # the navigation answers in file coordinates (0 to the number of lines and elements), the ones the chunks are masked with
+    bottom, right = af.data.squeeze().shape
+    top = left = 0
     for e in points:
         l, c = e
         lat, lon = pnav.lc2ll(l=l, c=c, ssp=lon0, gt=gt)
@@ -86,7 +83,7 @@ def reproject_area2geos(af=None, out_resolution=2000, out_ssp=None, use_proj_nav
         half_width = offset * out_resolution
         geotr = -half_width, out_resolution, 0, half_width, 0, -out_resolution
         nsegs = 5 # split the full diska space into 5X5
-        seg_len = nl / nsegs
+        edges = np.linspace(0, nl, nsegs + 1).astype(int)  # whole pixels, the last segment takes the remainder
 
         if use_proj_navigation:
             if not reproject_in_chunks:
@@ -95,11 +92,9 @@ def reproject_area2geos(af=None, out_resolution=2000, out_ssp=None, use_proj_nav
 
             else:
                 for i in range(nsegs):
-                    sl = i * seg_len
-                    el = sl + seg_len
+                    sl, el = edges[i], edges[i + 1]
                     for j in range(nsegs):
-                        sc = j * seg_len
-                        ec = sc + seg_len
+                        sc, ec = edges[j], edges[j + 1]
                         corners = ((sl + 1, sc + 1), (sl + 1, ec + 1), (el + 1, sc + 1), (el + 1, ec + 1))
                         should_continue = test_chunk_intersection(af=af, points=corners, lon0=lon0, gt=geotr)
                         if should_continue:
@@ -128,11 +123,9 @@ def reproject_area2geos(af=None, out_resolution=2000, out_ssp=None, use_proj_nav
                                         lfac=scale_fact, coff=offset, loff=offset)
             else:
                 for i in range(nsegs):
-                    sl = i * seg_len
-                    el = sl + seg_len
+                    sl, el = edges[i], edges[i + 1]
                     for j in range(nsegs):
-                        sc = j * seg_len
-                        ec = sc + seg_len
+                        sc, ec = edges[j], edges[j + 1]
                         corners = ((sl + 1, sc + 1), (sl + 1, ec + 1), (el + 1, sc + 1), (el + 1, ec + 1))
 
                         should_continue = test_chunk_intersection(af=af, points=corners, lon0=lon0, gt=geotr)
