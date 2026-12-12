@@ -45,7 +45,7 @@ def test_comment_cards_keep_their_text_and_only_names_become_attributes(tmp_path
 
 def test_get_units_is_the_unit_the_cards_list_at_the_position_the_units_word_gives(tmp_path):
     """pyadde asks the directory for the unit to request; the units word 1 is the second listed unit."""
-    cards = ['Unit = RAW "Raw counts"', 'Unit = TEMP "Temperature"', 'observer = pytest']
+    cards = ['unit = RAW "Raw counts"', 'unit = TEMP "Temperature"', 'observer = pytest']
     path = file_with_cards(tmp_path, cards)
     patch_dir_word(path, 58 - 1, 1)  # word 58 is the units word in the directory
     assert AreaFile(path).directory.get_units() == "TEMP"

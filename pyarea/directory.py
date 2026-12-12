@@ -315,17 +315,20 @@ class _DirectoryMixin:
     def get_units(self):
         """The calibration unit, by name, that an ADDE server lists in the comment cards.
 
-        With ``AUX=YES`` a server describes the units it can serve in cards like ``Unit = TEMP "Temperature"``;
-        the ``units`` word of the directory picks one of them by position. Returns None when the cards list no units
-        or the word does not point at one (``pyadde`` passes the result as the ``UNIT`` of its next request).
+        With ``AUX=YES`` a server describes the units it can serve in cards like ``unit = TEMP "Temperature"``;
+        the ``units`` word of the directory picks one of them by position. Returns None when the cards list no
+        units (``pyadde`` passes the result as the ``UNIT`` of its next request).
         """
-        options = []
-        for card in self.comment_cards or []:
-            if card.lower().startswith('unit') and '=' in card:
-                options.append(card.split('=', 1)[1].strip().split(' "')[0].strip())
-        if 0 <= self.units < len(options):
-            return options[self.units]
-        return None
+        unit_options = list()
+        if self.comment_count:
+            for card in self.comment_cards:
+                if 'unit' in card:
+                    n, v = card.split('=', 1)
+                    uname, ucomment = v.strip().split(' "')
+                    unit_options.append(uname)
+
+        if unit_options:
+            return unit_options[self.units]
 
 
 class _AreaDirectoryBE(_DirectoryMixin, C.BigEndianStructure):
