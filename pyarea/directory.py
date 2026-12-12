@@ -320,7 +320,7 @@ class _DirectoryMixin:
         or the word does not point at one (``pyadde`` passes the result as the ``UNIT`` of its next request).
         """
         options = []
-        for card in self.comment_cards:
+        for card in self.comment_cards or []:
             if card.lower().startswith('unit') and '=' in card:
                 options.append(card.split('=', 1)[1].strip().split(' "')[0].strip())
         if 0 <= self.units < len(options):
