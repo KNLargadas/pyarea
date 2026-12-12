@@ -313,12 +313,6 @@ class _DirectoryMixin:
             return None, None
 
     def get_units(self):
-        """The calibration unit, by name, that an ADDE server lists in the comment cards.
-
-        With ``AUX=YES`` a server describes the units it can serve in cards like ``unit = TEMP "Temperature"``;
-        the ``units`` word of the directory picks one of them by position. Returns None when the cards list no
-        units (``pyadde`` passes the result as the ``UNIT`` of its next request).
-        """
         unit_options = list()
         if self.comment_count:
             for card in self.comment_cards:
