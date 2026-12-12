@@ -308,6 +308,16 @@ class TestNavigation:
         assert ir.imgbox == ir.directory.imgbox == (7213, 7213 + 16 * 8, 7592, 7592 + 24 * 4)
         assert vis.imgbox == (7276, 7276 + 16, 7631, 7631 + 24)
 
+    def test_image_box_of_a_file_cut_short_covers_the_lines_it_has(self, mode_a_ir_file, tmp_path):
+        """The file's box follows the lines in the file, the directory's the lines it claims."""
+        full = AreaFile(mode_a_ir_file)
+        cut = tmp_path / "cut.area"
+        cut.write_bytes(Path(mode_a_ir_file).read_bytes()[:full.data_offset + 10 * full.line_len])
+        area = AreaFile(cut)
+        assert area.lines == 10
+        assert area.imgbox == (7213, 7213 + 10 * 8, 7592, 7592 + 24 * 4)
+        assert area.directory.imgbox == full.directory.imgbox == (7213, 7213 + 16 * 8, 7592, 7592 + 24 * 4)
+
     def test_nadir_sampling(self, mode_a_ir_file):
         """The nadir spacing follows the line and element resolution."""
         sampling = AreaFile(mode_a_ir_file).get_nadir_sampling()

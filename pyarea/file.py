@@ -280,7 +280,8 @@ class AreaFile(BytesIO):
         """
             Property
             Computes and returns the bounding box of the image, in the full resolution coordinates of the satellite
-            image, as a tuple (stline, endline, stelem, endelem): the same as ``directory.imgbox``.
+            image, as a tuple (stline, endline, stelem, endelem). It covers the lines that are in the file, so it is
+            smaller than ``directory.imgbox`` (the lines the directory says) when the file is cut short.
         """
         start_line = self.directory.line_ul
         end_line = start_line + self.lines * self.directory.line_res
